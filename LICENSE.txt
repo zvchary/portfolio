@@ -12,15 +12,14 @@ You are permitted to:
 	•	Incorporate this typeface into printed materials, publications, websites, applications, branding, logos, advertising, merchandise, and other creative work.
 	•	Use this typeface in work created for clients, businesses, organizations, and other third parties.
 	•	Sell, publish, and distribute finished creative works produced using this typeface.
-	•	Freely share and redistribute the original or modified font files, provided that the requirements in this license are followed.
+	•	Freely share and redistribute the original font files, provided that the requirements in this license are followed.
 
 REDISTRIBUTION AND ATTRIBUTION
 
-You may freely redistribute the original or modified font files, provided that:
+You may freely redistribute the original font files, provided that:
 	•	A copy of this license accompanies the redistributed font files.
 	•	The original designer is credited in all redistributed copies.
 	•	The attribution information is retained in any accompanying documentation or license file.
-	•	Modified versions clearly identify that modifications have been made and do not misrepresent the original designer as the creator of those modifications.
 
 The required attribution is:
 
@@ -31,7 +30,7 @@ Attribution must remain reasonably accessible to recipients of the redistributed
 RESTRICTIONS
 
 You may not:
-	•	Sell the original font files or any modified or derivative versions of “Number Twenty Four” as standalone products.
+	•	Sell the original font files or derivative versions of “Number Twenty Four” as standalone products.
 	•	Charge a fee specifically for downloading, accessing, or obtaining copies of the font files.
 	•	Sublicense, rent, lease, or otherwise commercialize access to the font files.
 	•	Include “Number Twenty Four” in paid font collections, typeface bundles, or other commercial font-distribution packages without prior written permission from the original designer.
