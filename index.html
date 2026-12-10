@@ -101,6 +101,17 @@ margin-left: 25px;
 margin-right: 25px;
 }
 
+.project-description a {
+    color: inherit;
+    text-decoration: underline;
+    cursor: pointer !important;
+}
+
+.project-description a:hover {
+    color: #ff9900;
+    mix-blend-mode: normal;
+}
+
 .project-viewer {
 width: 100vw;
 height: 100dvh;
@@ -614,7 +625,7 @@ const images = getImages(project);
 projectTitle.textContent =
 project.title || 'Untitled';
 
-projectDescription.textContent =
+projectDescription.innerHTML =
 project.description || '';
 
 projectViewer.innerHTML = '';
