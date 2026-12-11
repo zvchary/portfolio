@@ -304,9 +304,8 @@ right: 0px;
         -webkit-overflow-scrolling: touch;
     }
 
-    .right-container:active,
-    .right-container:focus-within {
-        max-height: 200px;
+    .right-container:hover {
+        max-height: calc(100dvh - 72px);
         overflow-y: auto;
     }
 
@@ -763,11 +762,19 @@ prevProjectFunc();
 
 const rightContainer = document.querySelector('.right-container');
 
-rightContainer.addEventListener('click', () => {
+rightContainer.addEventListener('click', (e) => {
 
     if (window.innerWidth <= 768) {
 
-        rightContainer.classList.toggle('expanded');
+        e.stopPropagation();
+
+        const isExpanded =
+            rightContainer.classList.contains('expanded');
+
+        rightContainer.classList.toggle(
+            'expanded',
+            !isExpanded
+        );
 
     }
 
