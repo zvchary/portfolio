@@ -298,26 +298,28 @@ right: 0px;
         width: 100%;
         max-height: 90px;
         overflow: hidden;
+
         transition:
             max-height 0.9s cubic-bezier(0.16, 1, 0.3, 1),
             box-shadow 0.5s ease;
+
         -webkit-overflow-scrolling: touch;
     }
 
-    .right-container:hover {
-        max-height: calc(100dvh - 72px);
+    .right-container.expanded {
+        max-height: calc(100dvh - 140px);
         overflow-y: auto;
+
+        background: linear-gradient(
+            0deg,
+            rgba(255, 255, 255, 0.095) 0%,
+            rgba(0, 0, 0, 1) 100%
+        );
     }
 
-    .right-container.expanded {
-    max-height: calc(100dvh - 140px);
-    overflow-y: auto;
-    background: linear-gradient(0deg,rgba(255, 255, 255, 0.095) 0%, rgba(0, 0, 0, 1) 100%);
-}
-
-.right-container.expanded.has-overflow {
-    box-shadow: none;
-}
+    .right-container.expanded.has-overflow {
+        box-shadow: none;
+    }
 
 .third-inner {
 width: 100%;
