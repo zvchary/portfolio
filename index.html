@@ -48,7 +48,6 @@ width: 100vw;
 height: 100dvh;
 position: relative;
 overflow: hidden;
-background: white;
 }
 
 .logo,
@@ -129,14 +128,115 @@ margin-right: 25px;
 }
 
 .project-viewer {
-width: 100vw;
-height: 100dvh;
+width: 100%;
+height: 100%;
 display: flex;
 justify-content: center;
 align-items: center;
 overflow: hidden;
 position: relative;
 }
+
+
+.project-gallery {
+    width: 100%;
+    height: 100dvh;
+    overflow-y: auto;
+    overflow-x: hidden;
+
+    display: flex;
+    flex-direction: column;
+
+    scroll-snap-type: y mandatory;
+    scroll-behavior: smooth;
+
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0,0,0,0.35) transparent;
+    opacity: 1;
+    transition: opacity 0.45s ease;
+}
+
+.project-gallery.fading-out {
+    opacity: 0;
+}
+
+.project-gallery.fading-in {
+    opacity: 0;
+    animation: galleryFadeIn 1s ease forwards;
+}
+
+@keyframes galleryFadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+.project-gallery::-webkit-scrollbar {
+    width: 5px;
+}
+
+.project-gallery::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.project-gallery::-webkit-scrollbar-thumb {
+    background: rgba(0,0,0,0.35);
+    border-radius: 10px;
+}
+
+.gallery-slide {
+    width: 100%;
+    height: 100dvh;
+    min-height: 100dvh;
+    max-height: 100dvh;
+
+    flex: 0 0 100dvh;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    overflow: hidden;
+    position: relative;
+
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+}
+
+.gallery-slide img {
+    display: block;
+
+    width: auto;
+    height: auto;
+
+    object-fit: contain;
+
+    image-rendering: auto;
+    backface-visibility: hidden;
+    transform: translateZ(0);
+
+    opacity: 0;
+    transition: opacity 0.35s ease;
+}
+
+.gallery-slide img.loaded {
+    opacity: 1;
+}
+
+.gallery-slide img.vertical {
+    height: 100dvh;
+    width: auto;
+    max-width: 100vw;
+}
+
+.gallery-slide img.horizontal {
+    width: 100vw;
+    height: auto;
+}
+
 
 .project-viewer img {
 display: block;
@@ -154,8 +254,8 @@ width: auto;
 }
 
 .project-viewer img.horizontal {
-max-width: 100vw;
-width: 100vw;
+max-width: 100%;
+width: 100%;
 height: auto;
 }
 
@@ -631,102 +731,204 @@ project.photo ||
 .filter(Boolean);
 }
 
+
+let currentImageIndex = 0;
+let galleryAutoScroll;
+let isManuallyScrolling = false;
+let manualScrollTimeout;
+
 function renderProject(index) {
 
-const project = projects[index];
+    const project = projects[index];
 
-const desktopHeight = parseFloat(project.desktopheight);
-const mobileHeight = parseFloat(project.mobileheight);
+    if (!project) return;
 
-if (!project) return;
+    const desktopHeight = parseFloat(project.desktopheight);
+    const mobileHeight = parseFloat(project.mobileheight);
 
-const bg =
-(project.bg || '').trim();
+    const bg = (project.bg || '').trim();
 
-leftContainer.style.backgroundColor =
-bg || '#ffffff';
+    leftContainer.style.backgroundColor = bg || '#ffffff';
 
-const images = getImages(project);
+    const images = getImages(project);
 
-projectTitle.innerHTML =
-project.title || 'Untitled';
+    projectTitle.innerHTML = project.title || 'Untitled';
+    projectDescription.innerHTML = project.description || '';
 
-projectDescription.innerHTML =
-project.description || '';
+    projectViewer.innerHTML = '';
 
-projectViewer.innerHTML = '';
+    currentImageIndex = 0;
 
-if (!images.length) return;
+    if (!images.length) return;
 
-const img = document.createElement('img');
+    // Gallery container
+    const gallery = document.createElement('div');
+    gallery.className = 'project-gallery';
 
-const customHeight =
-window.innerWidth <= 768
-? parseFloat(project.mobileheight)
-: parseFloat(project.desktopheight);
+    // Render every image
+    images.forEach((src, imageIndex) => {
 
-img.alt = project.title || 'Project image';
+        const slide = document.createElement('div');
+        slide.className = 'gallery-slide';
 
-img.loading = 'eager';
+        const img = document.createElement('img');
 
-img.decoding = 'sync';
+        img.alt = `${project.title || 'Project'} — Image ${imageIndex + 1}`;
+        img.loading = imageIndex === 0 ? 'eager' : 'lazy';
+        img.decoding = 'async';
 
-img.fetchPriority = 'high';
+        img.onload = () => {
 
-img.style.visibility = 'hidden';
+            const isMobile = window.innerWidth <= 768;
 
-img.onload = () => {
+            const customHeight = isMobile
+                ? mobileHeight
+                : desktopHeight;
 
-const isMobile = window.innerWidth <= 768;
+            if (!isNaN(customHeight)) {
 
-const customHeight = isMobile
-? mobileHeight
-: desktopHeight;
+                img.style.height = `${customHeight}dvh`;
+                img.style.width = 'auto';
+                img.style.maxWidth = '100vw';
 
-if (!isNaN(customHeight)) {
+            } else if (img.naturalWidth > img.naturalHeight) {
 
-img.style.height = `${customHeight}dvh`;
-img.style.width = "auto";
-img.style.maxWidth = "100vw";
+                img.classList.add('horizontal');
 
-} else if (img.naturalWidth > img.naturalHeight) {
+            } else {
 
-img.classList.add("horizontal");
+                img.classList.add('vertical');
 
-} else {
+            }
+        };
 
-img.classList.add("vertical");
+        img.src = src;
+
+        slide.appendChild(img);
+        gallery.appendChild(slide);
+
+    });
+
+    projectViewer.appendChild(gallery);
+
+    // Clear previous project's auto-scroll
+clearInterval(galleryAutoScroll);
+clearTimeout(manualScrollTimeout);
+
+isManuallyScrolling = false;
+
+// Automatically scroll every 5 seconds
+galleryAutoScroll = setInterval(() => {
+
+    if (isManuallyScrolling) return;
+
+    const totalImages = gallery.children.length;
+
+    if (totalImages <= 1) return;
+
+    if (currentImageIndex >= totalImages - 1) {
+
+        // Return to first image
+        gallery.scrollTo({
+            top: 0,
+            behavior: 'smooth'
+        });
+
+    } else {
+
+        // Advance to next image
+        gallery.scrollTo({
+            top: (currentImageIndex + 1) * gallery.clientHeight,
+            behavior: 'smooth'
+        });
+
+    }
+
+}, 5000);
+
+
+// Pause auto-scroll when user interacts
+gallery.addEventListener('wheel', pauseAutoScroll);
+gallery.addEventListener('touchstart', pauseAutoScroll);
+gallery.addEventListener('mousedown', pauseAutoScroll);
+
+function pauseAutoScroll() {
+
+    isManuallyScrolling = true;
+
+    clearTimeout(manualScrollTimeout);
+
+    manualScrollTimeout = setTimeout(() => {
+        isManuallyScrolling = false;
+    }, 10000);
 
 }
 
-img.style.visibility = "visible";
-};
+    // Update current image index while scrolling
+    gallery.addEventListener('scroll', () => {
 
-img.src = images[0];
+        const slideHeight = gallery.clientHeight;
 
-projectViewer.appendChild(img);
+        if (!slideHeight) return;
+
+        currentImageIndex = Math.round(
+            gallery.scrollTop / slideHeight
+        );
+
+    });
+
+}
+
+function transitionProject(direction) {
+
+    const gallery = document.querySelector('.project-gallery');
+
+    if (!gallery) {
+        changeProject(direction);
+        return;
+    }
+
+    // Prevent overlapping transitions
+    if (gallery.classList.contains('fading-out')) return;
+
+    gallery.classList.add('fading-out');
+
+    setTimeout(() => {
+
+        changeProject(direction);
+
+        const newGallery =
+            document.querySelector('.project-gallery');
+
+        if (newGallery) {
+            newGallery.classList.add('fading-in');
+        }
+
+    }, 450);
+
+}
+
+function changeProject(direction) {
+
+    currentIndex += direction;
+
+    if (currentIndex >= projects.length) {
+        currentIndex = 0;
+    }
+
+    if (currentIndex < 0) {
+        currentIndex = projects.length - 1;
+    }
+
+    renderProject(currentIndex);
 }
 
 function nextProjectFunc() {
-
-currentIndex++;
-
-if (currentIndex >= projects.length) {
-currentIndex = 0;
-}
-
-renderProject(currentIndex);
+    transitionProject(1);
 }
 
 function prevProjectFunc() {
-
-currentIndex--;
-
-if (currentIndex < 0) {
-currentIndex = projects.length - 1;
-}
-
-renderProject(currentIndex);
+    transitionProject(-1);
 }
 
 nextProject.addEventListener(
@@ -739,18 +941,55 @@ prevProject.addEventListener(
 prevProjectFunc
 );
 
-document.addEventListener(
-'keydown',
-e => {
 
-if (e.key === 'ArrowRight') {
-nextProjectFunc();
-}
+document.addEventListener('keydown', e => {
 
-if (e.key === 'ArrowLeft') {
-prevProjectFunc();
-}
+    // Don't interfere with the About overlay
+    if (
+        document.getElementById('thirdContainer')
+            .classList.contains('active')
+    ) return;
+
+    const gallery = document.querySelector('.project-gallery');
+
+    if (e.key === 'ArrowRight') {
+
+        e.preventDefault();
+        nextProjectFunc();
+
+    }
+
+    if (e.key === 'ArrowLeft') {
+
+        e.preventDefault();
+        prevProjectFunc();
+
+    }
+
+    if (e.key === 'ArrowDown' && gallery) {
+
+        e.preventDefault();
+
+        gallery.scrollBy({
+            top: gallery.clientHeight,
+            behavior: 'smooth'
+        });
+
+    }
+
+    if (e.key === 'ArrowUp' && gallery) {
+
+        e.preventDefault();
+
+        gallery.scrollBy({
+            top: -gallery.clientHeight,
+            behavior: 'smooth'
+        });
+
+    }
+
 });
+
 
 const rightContainer = document.querySelector('.right-container');
 
