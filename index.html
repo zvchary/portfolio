@@ -44,6 +44,7 @@ mix-blend-mode: normal;
 }
 
 .left-container {
+transition: background-color 0.1s ease;
 width: 100vw;
 height: 100dvh;
 position: relative;
@@ -148,12 +149,12 @@ position: relative;
     flex-direction: column;
 
     scroll-snap-type: y mandatory;
-    scroll-behavior: smooth;
+scroll-snap-stop: always;
+scroll-behavior: auto;
 
-    scrollbar-width: thin;
-    scrollbar-color: rgba(0,0,0,0.35) transparent;
+    scrollbar-width: none;
     opacity: 1;
-    transition: opacity 0.45s ease;
+    transition: opacity .3s ease;
 }
 
 .project-gallery.fading-out {
@@ -211,6 +212,9 @@ position: relative;
 
     width: auto;
     height: auto;
+
+    width: 100vw;
+    height: 100dvh;
 
     object-fit: contain;
 
@@ -746,9 +750,13 @@ function renderProject(index) {
     const desktopHeight = parseFloat(project.desktopheight);
     const mobileHeight = parseFloat(project.mobileheight);
 
-    const bg = (project.bg || '').trim();
+    const bgColors = (project.bg || '')
+    .split(',')
+    .map(color => color.trim())
+    .filter(Boolean);
 
-    leftContainer.style.backgroundColor = bg || '#ffffff';
+leftContainer.style.backgroundColor =
+    bgColors[0] || '#ffffff';
 
     const images = getImages(project);
 
@@ -761,53 +769,70 @@ function renderProject(index) {
 
     if (!images.length) return;
 
-    // Gallery container
     const gallery = document.createElement('div');
-    gallery.className = 'project-gallery';
 
-    // Render every image
+gallery.className = images.length > 1
+    ? 'project-gallery'
+    : 'project-gallery single-image';
+
+    // Render original images
+function createSlide(src, imageIndex) {
+
+    const slide = document.createElement('div');
+    slide.className = 'gallery-slide';
+
+    const img = document.createElement('img');
+
+    img.alt = `${project.title || 'Project'} — Image ${imageIndex + 1}`;
+    img.loading = 'eager';
+    img.decoding = 'async';
+
+    img.onload = () => {
+
+        const isMobile = window.innerWidth <= 768;
+
+        const customHeight = isMobile
+            ? mobileHeight
+            : desktopHeight;
+
+        if (!isNaN(customHeight)) {
+
+            img.style.height = `${customHeight}dvh`;
+            img.style.width = 'auto';
+            img.style.maxWidth = '100vw';
+
+        } else if (img.naturalWidth > img.naturalHeight) {
+
+            img.classList.add('horizontal');
+
+        } else {
+
+            img.classList.add('vertical');
+
+        }
+    };
+
+    img.src = src;
+
+    slide.appendChild(img);
+
+    return slide;
+}
+
+
+// Render original images
+images.forEach((src, imageIndex) => {
+    gallery.appendChild(createSlide(src, imageIndex));
+});
+
+// Only duplicate if multiple images exist
+if (images.length > 1) {
+
     images.forEach((src, imageIndex) => {
-
-        const slide = document.createElement('div');
-        slide.className = 'gallery-slide';
-
-        const img = document.createElement('img');
-
-        img.alt = `${project.title || 'Project'} — Image ${imageIndex + 1}`;
-        img.loading = imageIndex === 0 ? 'eager' : 'lazy';
-        img.decoding = 'async';
-
-        img.onload = () => {
-
-            const isMobile = window.innerWidth <= 768;
-
-            const customHeight = isMobile
-                ? mobileHeight
-                : desktopHeight;
-
-            if (!isNaN(customHeight)) {
-
-                img.style.height = `${customHeight}dvh`;
-                img.style.width = 'auto';
-                img.style.maxWidth = '100vw';
-
-            } else if (img.naturalWidth > img.naturalHeight) {
-
-                img.classList.add('horizontal');
-
-            } else {
-
-                img.classList.add('vertical');
-
-            }
-        };
-
-        img.src = src;
-
-        slide.appendChild(img);
-        gallery.appendChild(slide);
-
+        gallery.appendChild(createSlide(src, imageIndex));
     });
+
+}
 
     projectViewer.appendChild(gallery);
 
@@ -818,33 +843,26 @@ clearTimeout(manualScrollTimeout);
 isManuallyScrolling = false;
 
 // Automatically scroll every 5 seconds
+// Infinite gallery settings
+const originalGalleryHeight = gallery.scrollHeight / 2;
+
+let isResettingGallery = false;
+
+
+// Automatically scroll every 5 seconds
 galleryAutoScroll = setInterval(() => {
 
-    if (isManuallyScrolling) return;
+    if (isManuallyScrolling || isResettingGallery) return;
 
-    const totalImages = gallery.children.length;
+    const nextPosition =
+        gallery.scrollTop + gallery.clientHeight;
 
-    if (totalImages <= 1) return;
+    gallery.scrollTo({
+        top: nextPosition,
+        behavior: 'smooth'
+    });
 
-    if (currentImageIndex >= totalImages - 1) {
-
-        // Return to first image
-        gallery.scrollTo({
-            top: 0,
-            behavior: 'smooth'
-        });
-
-    } else {
-
-        // Advance to next image
-        gallery.scrollTo({
-            top: (currentImageIndex + 1) * gallery.clientHeight,
-            behavior: 'smooth'
-        });
-
-    }
-
-}, 5000);
+}, 4500);
 
 
 // Pause auto-scroll when user interacts
@@ -864,18 +882,54 @@ function pauseAutoScroll() {
 
 }
 
-    // Update current image index while scrolling
-    gallery.addEventListener('scroll', () => {
 
-        const slideHeight = gallery.clientHeight;
+// Monitor scrolling
+gallery.addEventListener('scroll', () => {
 
-        if (!slideHeight) return;
+    const slideHeight = gallery.clientHeight;
 
-        currentImageIndex = Math.round(
-            gallery.scrollTop / slideHeight
-        );
+    if (!slideHeight) return;
 
-    });
+    // Current image position
+    currentImageIndex = Math.round(
+        gallery.scrollTop / slideHeight
+    );
+
+    // Seamlessly reset after reaching duplicated sequence
+    if (
+        gallery.scrollTop >= originalGalleryHeight &&
+        !isResettingGallery
+    ) {
+
+        isResettingGallery = true;
+
+        const resetPosition =
+            gallery.scrollTop - originalGalleryHeight;
+
+        gallery.style.scrollBehavior = 'auto';
+
+        gallery.scrollTop = resetPosition;
+
+        requestAnimationFrame(() => {
+
+            gallery.style.scrollBehavior = 'smooth';
+
+            isResettingGallery = false;
+
+        });
+
+    }
+
+    // Update background color
+    const bgIndex =
+        currentImageIndex % images.length;
+
+    const newBg =
+        bgColors[bgIndex] || '#ffffff';
+
+    leftContainer.style.backgroundColor = newBg;
+
+});
 
 }
 
@@ -888,7 +942,6 @@ function transitionProject(direction) {
         return;
     }
 
-    // Prevent overlapping transitions
     if (gallery.classList.contains('fading-out')) return;
 
     gallery.classList.add('fading-out');
@@ -944,7 +997,6 @@ prevProjectFunc
 
 document.addEventListener('keydown', e => {
 
-    // Don't interfere with the About overlay
     if (
         document.getElementById('thirdContainer')
             .classList.contains('active')
@@ -1046,7 +1098,6 @@ resizeObserver.observe(projectDescriptionContainer);
 
 window.addEventListener('resize', checkDescriptionOverflow);
 
-// Initial check
 checkDescriptionOverflow();
 
 async function loadProjects() {
