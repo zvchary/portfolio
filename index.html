@@ -740,7 +740,6 @@ project.photo ||
 let currentImageIndex = 0;
 let galleryAutoScroll;
 let isManuallyScrolling = false;
-let manualScrollTimeout;
 
 function renderProject(index) {
 
@@ -776,7 +775,6 @@ gallery.className = images.length > 1
     ? 'project-gallery'
     : 'project-gallery single-image';
 
-    // Render original images
 function createSlide(src, imageIndex) {
 
     const slide = document.createElement('div');
@@ -820,13 +818,10 @@ function createSlide(src, imageIndex) {
     return slide;
 }
 
-
-// Render original images
 images.forEach((src, imageIndex) => {
     gallery.appendChild(createSlide(src, imageIndex));
 });
 
-// Only duplicate if multiple images exist
 if (images.length > 1) {
 
     images.forEach((src, imageIndex) => {
@@ -837,20 +832,14 @@ if (images.length > 1) {
 
     projectViewer.appendChild(gallery);
 
-    // Clear previous project's auto-scroll
 clearInterval(galleryAutoScroll);
-clearTimeout(manualScrollTimeout);
 
 isManuallyScrolling = false;
 
-// Automatically scroll every 5 seconds
-// Infinite gallery settings
 const originalGalleryHeight = gallery.scrollHeight / 2;
 
 let isResettingGallery = false;
 
-
-// Automatically scroll every 5 seconds
 galleryAutoScroll = setInterval(() => {
 
     if (isManuallyScrolling || isResettingGallery) return;
@@ -865,11 +854,19 @@ galleryAutoScroll = setInterval(() => {
 
 }, 4500);
 
+function pauseAutoScroll() {
 
-// Pause auto-scroll when user interacts
-gallery.addEventListener('wheel', pauseAutoScroll);
-gallery.addEventListener('touchstart', pauseAutoScroll);
-gallery.addEventListener('mousedown', pauseAutoScroll);
+    if (isManuallyScrolling) return;
+
+    isManuallyScrolling = true;
+
+    clearInterval(galleryAutoScroll);
+
+}
+
+gallery.addEventListener('wheel', pauseAutoScroll, { passive: true });
+gallery.addEventListener('touchstart', pauseAutoScroll, { passive: true });
+gallery.addEventListener('pointerdown', pauseAutoScroll);
 
 function pauseAutoScroll() {
 
@@ -883,20 +880,16 @@ function pauseAutoScroll() {
 
 }
 
-
-// Monitor scrolling
 gallery.addEventListener('scroll', () => {
 
     const slideHeight = gallery.clientHeight;
 
     if (!slideHeight) return;
 
-    // Current image position
     currentImageIndex = Math.round(
         gallery.scrollTop / slideHeight
     );
 
-    // Seamlessly reset after reaching duplicated sequence
     if (
         gallery.scrollTop >= originalGalleryHeight &&
         !isResettingGallery
@@ -921,7 +914,6 @@ gallery.addEventListener('scroll', () => {
 
     }
 
-    // Update background color
     const bgIndex =
         currentImageIndex % images.length;
 
@@ -931,6 +923,14 @@ gallery.addEventListener('scroll', () => {
     leftContainer.style.backgroundColor = newBg;
 
 });
+
+}
+
+function pauseGalleryAutoScroll() {
+
+    isManuallyScrolling = true;
+
+    clearInterval(galleryAutoScroll);
 
 }
 
@@ -1023,6 +1023,8 @@ document.addEventListener('keydown', e => {
 
         e.preventDefault();
 
+        pauseGalleryAutoScroll();
+
         gallery.scrollBy({
             top: gallery.clientHeight,
             behavior: 'smooth'
@@ -1033,6 +1035,8 @@ document.addEventListener('keydown', e => {
     if (e.key === 'ArrowUp' && gallery) {
 
         e.preventDefault();
+
+        pauseGalleryAutoScroll();
 
         gallery.scrollBy({
             top: -gallery.clientHeight,
